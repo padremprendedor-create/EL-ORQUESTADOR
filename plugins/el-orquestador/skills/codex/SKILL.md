@@ -112,41 +112,15 @@ Estas se comprobaron corriendo el CLI, no leyendo docs:
    errores de arranque también. Si una invocación devuelve vacío, repítela con `2>&1`
    antes de suponer nada.
 
-## Vía MCP (si lo registraste en Claude Code)
+## Sin vía MCP
 
-Esta vía existe solo si registraste Codex como servidor MCP (con scope `user`, por
-ejemplo). Regístralo con el sandbox seguro en el propio comando:
+`codex mcp-server` ya no existe: OpenAI lo eliminó en septiembre de 2026 y la CLI 0.160.0 ya
+no lo trae. Si lo registras, Codex lo toma como prompt, muere con `stdin is not a terminal` y
+Claude Code lo muestra como `Connection closed`. Reconectar no lo arregla: usa `codex exec` y
+`codex review` por Bash.
 
-```
-codex mcp-server -c sandbox_mode="read-only" -c approval_policy="never"
-```
-
-Expone dos tools, ~585 tokens de schema en total (barato, no justifica quitarlo):
-
-- `codex` — `prompt` (requerido), más `sandbox`, `approval-policy`, `cwd`, `model`,
-  `config`, `base-instructions`, `developer-instructions`. Devuelve `{threadId, content}`.
-- `codex-reply` — continúa un hilo con `threadId`.
-
-**No hay parámetro `profile`.** Los perfiles `revisor`/`constructor` **no aplican** por
-MCP; por eso el sandbox seguro va horneado en el comando del registro. Para escritura
-deliberada, pasa `sandbox: "workspace-write"` en la llamada.
-
-### Cómo se comporta ante una escritura (verificado por sonda JSON-RPC)
-
-Con `sandbox_mode="read-only"`, pedirle crear un archivo **no lo bloquea en seco**:
-emite `patch_apply_begin` con `auto_approved: false` y manda un `elicitation/create`
-("Allow Codex to apply proposed code changes?") al cliente MCP.
-
-- El archivo **no se creó** — no hay escritura silenciosa.
-- `approval_policy="never"` **no evitó** la elicitación: el permiso de `apply_patch` va
-  por un carril aparte del de comandos.
-- Un cliente que no conteste la elicitación **se queda colgado**. Mi sonda lo hizo.
-
-**Pendiente de verificar en sesión nueva:** si Claude Code responde esa elicitación
-como prompt de permiso al humano (lo esperable y deseable) o si la llamada se cuelga.
-Prueba mínima: pídele por MCP crear un archivo en un directorio temporal y observa si
-aparece un prompt de permiso. Si se cuelga, usa el CLI vía Bash para tareas de
-escritura y deja MCP solo para lectura.
+`codex mcp` sigue existiendo, pero sirve para conectar Codex a servidores externos, no para
+exponer Codex como servidor.
 
 ## Verificación adversarial contra un SPEC
 
